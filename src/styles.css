@@ -1406,7 +1406,7 @@ button {
 .network-core {
   position: relative;
   z-index: 4;
-  top: -55px;
+  top: -20px;
   width: 220px;
   height: 220px;
   display: flex;
@@ -1516,7 +1516,7 @@ button {
 }
 
 .module-card-1 {
-  top: 54px;
+  top: 35px;
   left: calc(50% - 135px);
 }
 
@@ -1527,11 +1527,11 @@ button {
 
 .module-card-3 {
   right: 58px;
-  bottom: 58px;
+  bottom: 103px;
 }
 
 .module-card-4 {
-  bottom: 58px;
+  bottom: 103px;
   left: 58px;
 }
 
@@ -1543,12 +1543,17 @@ button {
 .network-lines span {
   position: absolute;
   z-index: 1;
-  top: calc(50% - 55px);
+  top: calc(50% - 20px);
   left: 50%;
   width: 350px;
   height: 1px;
   background: linear-gradient(90deg, transparent, rgba(245, 197, 24, 0.28), transparent);
   transform-origin: left center;
+}
+
+.network-lines {
+  position: absolute;
+  inset: 0;
 }
 
 .line-a {
@@ -2393,7 +2398,7 @@ footer p {
 
   .module-card-3,
   .module-card-4 {
-    bottom: 40px;
+    bottom: 85px;
   }
 
   .docs-grid {
