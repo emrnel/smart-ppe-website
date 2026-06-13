@@ -1406,6 +1406,7 @@ button {
 .network-core {
   position: relative;
   z-index: 4;
+  top: -55px;
   width: 220px;
   height: 220px;
   display: flex;
@@ -1542,7 +1543,7 @@ button {
 .network-lines span {
   position: absolute;
   z-index: 1;
-  top: 50%;
+  top: calc(50% - 55px);
   left: 50%;
   width: 350px;
   height: 1px;
