@@ -9,6 +9,7 @@ import {
   ChevronRight,
   CircuitBoard,
   Database,
+  Download,
   ExternalLink,
   FileText,
   Footprints,
@@ -19,10 +20,12 @@ import {
   LockKeyhole,
   Menu,
   MonitorSmartphone,
+  MousePointer2,
   Play,
   Radio,
   ScanLine,
   ShieldCheck,
+  Rotate3D,
   Users,
   Video,
   Wifi,
@@ -535,7 +538,7 @@ function DemoSection() {
             <Video size={15} />
             FULL SYSTEM DEMO
           </span>
-          <small>02:12</small>
+          <small>01:37</small>
         </div>
         <div className="demo-video-shell">
           <video controls playsInline preload="metadata" poster="/media/demo-poster.jpg">
@@ -818,6 +821,218 @@ function HardwareSection() {
   )
 }
 
+function TurnstileModelViewer() {
+  const hostRef = useRef(null)
+  const canvasRef = useRef(null)
+  const [status, setStatus] = useState('loading')
+
+  useEffect(() => {
+    let disposed = false
+    let animationFrame
+    let resizeObserver
+    let renderer
+    let controls
+    let geometry
+    let material
+
+    Promise.all([
+      import('three'),
+      import('three/examples/jsm/loaders/STLLoader.js'),
+      import('three/examples/jsm/controls/OrbitControls.js'),
+    ])
+      .then(([THREE, { STLLoader }, { OrbitControls }]) => {
+        if (disposed || !hostRef.current || !canvasRef.current) return
+
+        const host = hostRef.current
+        const scene = new THREE.Scene()
+        scene.fog = new THREE.FogExp2(0x0d0f0c, 0.055)
+
+        const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100)
+        camera.position.set(4.7, 2.6, 5.7)
+
+        renderer = new THREE.WebGLRenderer({
+          canvas: canvasRef.current,
+          antialias: true,
+          alpha: true,
+        })
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+        renderer.setClearColor(0x0d0f0c, 0)
+        renderer.outputColorSpace = THREE.SRGBColorSpace
+        renderer.toneMapping = THREE.ACESFilmicToneMapping
+        renderer.toneMappingExposure = 1.15
+
+        controls = new OrbitControls(camera, renderer.domElement)
+        controls.enableDamping = true
+        controls.dampingFactor = 0.055
+        controls.autoRotate = true
+        controls.autoRotateSpeed = 0.7
+        controls.minDistance = 3.4
+        controls.maxDistance = 10
+        controls.target.set(0, -0.1, 0)
+
+        scene.add(new THREE.HemisphereLight(0xffe89b, 0x1b2219, 2.5))
+
+        const keyLight = new THREE.DirectionalLight(0xffd43b, 4.5)
+        keyLight.position.set(4, 6, 5)
+        scene.add(keyLight)
+
+        const rimLight = new THREE.DirectionalLight(0x8ee36b, 2.3)
+        rimLight.position.set(-5, 2, -4)
+        scene.add(rimLight)
+
+        const grid = new THREE.GridHelper(12, 28, 0x806a17, 0x242820)
+        grid.position.y = -2
+        scene.add(grid)
+
+        const loader = new STLLoader()
+        loader.load(
+        '/models/turnike.stl',
+        (loadedGeometry) => {
+          if (disposed) {
+            loadedGeometry.dispose()
+            return
+          }
+
+          geometry = loadedGeometry
+          geometry.center()
+          geometry.computeVertexNormals()
+          geometry.computeBoundingBox()
+
+          const size = new THREE.Vector3()
+          geometry.boundingBox.getSize(size)
+          const scale = 3.75 / Math.max(size.x, size.y, size.z)
+          geometry.scale(scale, scale, scale)
+
+          material = new THREE.MeshStandardMaterial({
+            color: 0xd3ae25,
+            metalness: 0.68,
+            roughness: 0.32,
+          })
+
+          const model = new THREE.Mesh(geometry, material)
+          model.rotation.x = -Math.PI / 2
+          scene.add(model)
+
+          const modelBounds = new THREE.Box3().setFromObject(model)
+          model.position.y += -1.82 - modelBounds.min.y
+          controls.target.set(0, -0.15, 0)
+          setStatus('ready')
+        },
+        undefined,
+        () => setStatus('error'),
+        )
+
+        const resize = () => {
+          const width = host.clientWidth
+          const height = host.clientHeight
+          camera.aspect = width / height
+          camera.updateProjectionMatrix()
+          renderer.setSize(width, height, false)
+        }
+
+        resizeObserver = new ResizeObserver(resize)
+        resizeObserver.observe(host)
+        resize()
+
+        const render = () => {
+          controls.update()
+          renderer.render(scene, camera)
+          animationFrame = requestAnimationFrame(render)
+        }
+        render()
+      })
+      .catch(() => {
+        if (!disposed) setStatus('error')
+      })
+
+    return () => {
+      disposed = true
+      cancelAnimationFrame(animationFrame)
+      resizeObserver?.disconnect()
+      controls?.dispose()
+      geometry?.dispose()
+      material?.dispose()
+      renderer?.dispose()
+    }
+  }, [])
+
+  return (
+    <div className="model-viewer">
+      <div className="model-viewer-head">
+        <span>TURNSTILE / CAD MODEL</span>
+        <b className={`model-status model-status-${status}`}>
+          <i />
+          {status === 'ready' ? 'MODEL ONLINE' : status === 'error' ? 'LOAD ERROR' : 'LOADING MODEL'}
+        </b>
+      </div>
+      <div className="model-canvas-wrap" ref={hostRef}>
+        <canvas ref={canvasRef} aria-label="Interactive 3D model of the Smart PPE turnstile" />
+        <div className="model-reticle" aria-hidden="true" />
+        <div className="model-controls-hint">
+          <MousePointer2 size={14} />
+          Drag to rotate
+          <span />
+          Scroll to zoom
+        </div>
+      </div>
+      <div className="model-viewer-foot">
+        <span>80,453 TRIANGLES</span>
+        <span>LIVE WEBGL VIEW</span>
+        <span>STL / 4.0 MB</span>
+      </div>
+    </div>
+  )
+}
+
+function ModelSection() {
+  return (
+    <section className="model-section" id="model">
+      <div className="model-copy">
+        <SectionLabel>INTERACTIVE CAD</SectionLabel>
+        <motion.h2 initial="hidden" whileInView="visible" viewport={{ once: true }} variants={reveal}>
+          Explore every
+          <br />
+          <span>engineered angle.</span>
+        </motion.h2>
+        <motion.p initial="hidden" whileInView="visible" viewport={{ once: true }} variants={reveal}>
+          Inspect the complete station geometry directly in the browser. Rotate,
+          zoom, and examine the physical architecture behind controlled access.
+        </motion.p>
+        <div className="model-facts">
+          <div>
+            <strong>1,516 mm</strong>
+            <span>Station height</span>
+          </div>
+          <div>
+            <strong>1,105 mm</strong>
+            <span>Station width</span>
+          </div>
+          <div>
+            <strong>800 mm</strong>
+            <span>Station depth</span>
+          </div>
+        </div>
+        <a className="text-link" href="/models/turnike.stl" download>
+          Download CAD model
+          <Download size={15} />
+        </a>
+      </div>
+      <motion.div
+        className="model-stage"
+        initial={{ opacity: 0, y: 40 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={{ duration: 0.8 }}
+      >
+        <div className="model-stage-orbit">
+          <Rotate3D />
+        </div>
+        <TurnstileModelViewer />
+      </motion.div>
+    </section>
+  )
+}
+
 function OperationsSection() {
   return (
     <section className="operations-section">
@@ -1050,6 +1265,7 @@ function App() {
         <ComplianceSimulator />
         <ModulesSection />
         <HardwareSection />
+        <ModelSection />
         <OperationsSection />
         <DocsSection />
         <TeamSection />
